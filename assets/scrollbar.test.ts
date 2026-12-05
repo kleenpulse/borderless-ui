@@ -1,3 +1,4 @@
+/*! borderless-ui 1.0.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
 // Bun's runner by default. In a Vitest project, import from 'vitest' instead.
 import { describe, expect, it } from 'bun:test';
 import { scrollForTrackClick, thumbGeometry, thumbOffset } from './scrollbar';

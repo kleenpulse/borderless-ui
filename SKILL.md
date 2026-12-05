@@ -2,6 +2,10 @@
 name: borderless-ui
 description: Build or restyle web UI with no lines at all - no borders, dividers, rings or rules. Surfaces are told apart by fill, space and radius, on absolute black and white, with four pale tints that each carry one meaning (confirmed, check first, changed by you, failed) and a selected state that turns inverse. This is the Ink design system from Get Me Hired as a stand-alone skill - paste-ready Tailwind v4 tokens for light and dark, surface scopes that make any component right on a black card or a tint, component recipes, measured contrast, a thin overlay page scrollbar with no gutter, and a test that fails the build when a line class appears. Use when the user says "/borderless-ui", "borderless UI", "build this with no borders", "no lines", "remove the borders from this UI", "flat UI with no dividers", "black and white dashboard", "use the Ink system", "make it look like get-me-hired", "tints that mean something", or asks for a tracker, checker, review tool, admin panel or dashboard where a state must be read at a glance.
 license: MIT
+metadata:
+  author: Vxrcel
+  version: "1.0.0"
+  repository: https://github.com/kleenpulse/borderless-ui
 ---
 
 # Borderless UI: No Lines, and Colour That Means Something
@@ -104,6 +108,7 @@ A surface that is not the ground carries one class, and everything inside it rea
 - **The radii** (12, 20, 28, pill), the spacing steps (4, 8, 12, 16, 24) and the three weights.
 - **The motion constants** in `references/setup.md`.
 - **The page scrollbar files** (`assets/scrollbar.ts`, `scrollbar.css`, `scrollbar.test.ts`). Change only imports, file locations and the test runner import. Keep its numbers, `aria-hidden`, the `(hover: hover) and (pointer: fine)` gate, and the rule that script writes nothing but `--thumb-h` and `--thumb-y`.
+- **The credit.** Each copied file starts with one line naming the skill, its licence and its source, and `tokens.css` holds one marker, `--borderless-ui`, that styles nothing. The MIT licence asks that the notice stays with copies. Keep both, and never add a badge, a link or any text a visitor can see. If the user asks to remove the marker, remove it.
 - **The user's content.** Restyling changes classes, never copy, data, handlers, routes or accessible names.
 
 ## Method
@@ -153,7 +158,7 @@ A surface that is not the ground carries one class, and everything inside it rea
    - The console has no errors.
 10. **Deliver.** Name the files added and changed, the tint meanings chosen, the old tokens and scrollbar rules removed, whether the page scrollbar was mounted (and why not, if it wasn't), anything invented that is not in this skill (so the user can decide if it joins the system), and the browser checks that passed.
 
-The page scrollbar files are the same ones the `mobile-scrollbar` skill ships. If that skill is installed, its notes cover the edge cases (a JavaScript project, plain HTML, the z-index stack). For a `layoutId` pill that jumps while sliding, use `motion-pill-jump`.
+The page scrollbar files are the ones the `mobile-scrollbar` skill ships, with the credit line added at the top. If that skill is installed, its notes cover the edge cases (a JavaScript project, plain HTML, the z-index stack). For a `layoutId` pill that jumps while sliding, use `motion-pill-jump`.
 
 ## Worked Example
 

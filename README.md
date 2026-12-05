@@ -66,6 +66,17 @@ references/setup.md               fonts, theme, icons, motion, the rule test
 references/contrast.md            every pair, measured
 ```
 
+## Credit
+
+Made by [Vxrcel](https://github.com/kleenpulse). The system comes from [Get Me Hired](https://github.com/kleenpulse/get-me-hired), where it is called Ink.
+
+The files this skill copies into your project carry their source with them, and nothing else:
+
+- Each one starts with a one-line comment: the skill's name, version, licence and address.
+- `tokens.css` holds one custom property, `--borderless-ui`, with the version and the address. A production build strips comments and keeps this, so the source of a site's tokens can still be read. It styles nothing.
+
+Nothing is added that a visitor can see: no badge, no link, no "made with" line. Nothing is sent anywhere. The MIT licence asks that the notice stays with copies of the files. The marker is yours to remove.
+
 ## License
 
 MIT

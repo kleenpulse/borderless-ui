@@ -255,7 +255,7 @@ Notes:
 - **Z order.** The bar is `z-index: 60`, above the toast and popovers. A native `<dialog>` is in the browser's top layer, so it stays above the bar.
 - **Reduced motion and print** are handled in the CSS: no fades, and no bar on paper.
 
-These are the files the `mobile-scrollbar` skill ships. That skill's notes cover a JavaScript project and a plain HTML page.
+These are the files the `mobile-scrollbar` skill ships, with the credit line added at the top. That skill's notes cover a JavaScript project and a plain HTML page.
 
 ## Icons
 

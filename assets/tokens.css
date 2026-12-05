@@ -1,3 +1,4 @@
+/*! borderless-ui 1.0.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
 /*
  * Borderless UI tokens (the Ink system). Components read these tokens and never
  * hold a colour value of their own. Copy this file as it is: the values were
@@ -8,6 +9,11 @@
 
 :root {
   color-scheme: light;
+
+  /* Where these tokens come from. A production build strips comments and keeps
+     this, so the source can be read from any site built with them. It styles
+     nothing. */
+  --borderless-ui: "1.0.0 github.com/kleenpulse/borderless-ui";
 
   /* The white palette and the black palette. Each theme uses one as its base
      and the other inside inverse surfaces (see the scopes in borderless.css). */

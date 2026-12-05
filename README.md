@@ -30,6 +30,7 @@ It rests on six decisions:
 - Wires three self-hosted faces: Figtree, Mozilla Text and Cascadia Code
 - Builds with recipes for buttons, pill choices, fields, a checkbox drawn as a glyph, cards, banners, rows, menus, dialogs, toasts, the rail and the bottom bar
 - Replaces each border with the right thing: space, a fill step, a tint with its mark and word, or an inverse selected state
+- Swaps the native page scrollbar for a thin overlay thumb by default: no gutter, no grey trough, and the layout never jumps sideways
 - Adds a test that fails on a line class, an `<hr>`, a raw colour or a card shadow
 - Ends with a browser check in both themes at desktop and phone width
 
@@ -59,6 +60,7 @@ SKILL.md                          rules, method, worked example, self-check
 assets/tokens.css                 the colour tokens, light and dark
 assets/borderless.css             Tailwind v4 bridge, text styles, surface scopes, scrollbars, reduced motion
 assets/borderless-rules.test.ts   the rule check, for bun test
+assets/scrollbar.ts               the overlay page scrollbar, with scrollbar.css and scrollbar.test.ts
 references/components.md          class strings for every control and piece
 references/setup.md               fonts, theme, icons, motion, the rule test
 references/contrast.md            every pair, measured

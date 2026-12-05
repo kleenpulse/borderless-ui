@@ -1,0 +1,81 @@
+/*
+ * The overlay page scrollbar (scrollbar.ts): a 12px strip on the right edge
+ * holding a 4px pill thumb. It is fixed and moves only by transform, so it never
+ * takes space or causes layout. Script sets --thumb-h and --thumb-y; everything
+ * else is here.
+ *
+ * Colours: set --scrollbar-thumb and --scrollbar-thumb-active to the project's
+ * muted and secondary text tokens. The fallbacks follow the page's text colour,
+ * so they work in light and dark with no tokens at all.
+ *
+ * In Tailwind v4, put the html rules in `@layer base` and the rest in
+ * `@layer components`.
+ */
+
+/* Hide the native page scrollbar: no gutter, so nothing jumps sideways. */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar {
+  position: fixed;
+  inset-block: 0;
+  right: 0;
+  z-index: 60;
+  width: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms cubic-bezier(0, 0, 0.2, 1);
+}
+.scrollbar[data-active] {
+  opacity: 1;
+  transition-duration: 150ms;
+}
+.scrollbar[data-still] {
+  display: none;
+}
+.scrollbar-thumb {
+  position: absolute;
+  top: 0;
+  right: 3px;
+  width: 4px;
+  height: var(--thumb-h, 0px);
+  transform: translateY(var(--thumb-y, 0px));
+  border-radius: 999px;
+  background: var(--scrollbar-thumb, color-mix(in oklab, currentColor 38%, transparent));
+  transition:
+    width 150ms cubic-bezier(0, 0, 0.2, 1),
+    background-color 150ms;
+  will-change: transform;
+}
+
+/* A mouse or trackpad wakes it at the edge, and the thumb widens to grab. */
+@media (hover: hover) and (pointer: fine) {
+  .scrollbar {
+    pointer-events: auto;
+  }
+  .scrollbar:hover .scrollbar-thumb,
+  .scrollbar[data-dragging] .scrollbar-thumb {
+    width: 6px;
+    background: var(--scrollbar-thumb-active, color-mix(in oklab, currentColor 60%, transparent));
+  }
+  .scrollbar[data-dragging] {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrollbar,
+  .scrollbar-thumb {
+    transition: none;
+  }
+}
+
+@media print {
+  .scrollbar {
+    display: none;
+  }
+}

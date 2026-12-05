@@ -6,10 +6,12 @@
  *   @import "tailwindcss";
  *   @import "./tokens.css";
  *   @import "./borderless.css";
+ *   @import "./scrollbar.css" layer(components);
  *
  * It gives the tokens their Tailwind names, writes out the text styles, and
  * sets the roles again inside each surface. The colour values stay in
  * tokens.css. The fonts are wired per project: see references/setup.md.
+ * scrollbar.css is the overlay page scrollbar, on by default.
  */
 
 /* Tailwind names for the tokens. */
@@ -142,6 +144,10 @@
     background: var(--background);
     color: var(--foreground);
     -webkit-text-size-adjust: 100%;
+    /* The overlay page scrollbar (scrollbar.css) takes its thumb from the
+       ground's own inks, like the inner scrollers below. */
+    --scrollbar-thumb: var(--ink-3);
+    --scrollbar-thumb-active: var(--ink-2);
   }
 
   /* Inner scrollers (a dropdown, the rail, a panel, a dialog, a text box): a

@@ -378,6 +378,12 @@ With a bottom bar, lift it above the bar under 1024px: `bottom-[calc(64px+var(--
 
 The outer element sticks and the inner one floats, so the shadow is not clipped. With no bottom bar, the offset is `bottom-gutter` at every width.
 
+## Scrollbars
+
+**The page scrollbar** is the overlay thumb, on by default: a 4px `ink-3` pill over the right edge, shown while the page scrolls, with no gutter. It is not a component to place. `mountScrollbar()` adds it once at the root (see [setup.md](setup.md#page-scrollbar)).
+
+**Inner scrollers** (a dropdown, the rail, a side panel, a dialog, a text box) need no class. The base layer gives each a 4px pill thumb 3px from the edge, in the `ink-3` of the surface it sits on and `ink-2` on hover, with no track and no arrow buttons. It is always shown, since it is the only sign that a dropdown scrolls. Never hide it with `scrollbar-width: none`, except on a row that scrolls sideways and shows that some other way.
+
 ## Shell
 
 **The rail** (1024px and up): 208px, a rounded panel set 8px in from the window edge, and it stays in view. Black in light, `#141414` in dark, white text in both.
@@ -442,7 +448,7 @@ sr-only rounded-pill bg-inverse px-4 py-2 text-inverse-foreground focus:not-sr-o
 
 Spacing steps: 4 (rows inside a card), 8, 12, 16 (between cards), 24 (between groups). Body lines stop at 68 characters (`max-w-[68ch]`). Every screen works from 360px wide.
 
-Z order, low to high: page, save bar (10), bottom bar (30), toast (40), popover (50), dialog (the browser's top layer).
+Z order, low to high: page, save bar (10), bottom bar (30), toast (40), popover (50), page scrollbar (60), dialog (the browser's top layer).
 
 ## Text styles
 

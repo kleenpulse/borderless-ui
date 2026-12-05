@@ -1,12 +1,12 @@
 ---
 name: borderless-ui
-description: Build or restyle web UI with no lines at all - no borders, dividers, rings or rules. Surfaces are told apart by fill, space and radius, on absolute black and white, with four pale tints that each carry one meaning (confirmed, check first, changed by you, failed) and a selected state that turns inverse. This is the Ink design system from Get Me Hired as a stand-alone skill - paste-ready Tailwind v4 tokens for light and dark, surface scopes that make any component right on a black card or a tint, component recipes, measured contrast, and a test that fails the build when a line class appears. Use when the user says "/borderless-ui", "borderless UI", "build this with no borders", "no lines", "remove the borders from this UI", "flat UI with no dividers", "black and white dashboard", "use the Ink system", "make it look like get-me-hired", "tints that mean something", or asks for a tracker, checker, review tool, admin panel or dashboard where a state must be read at a glance.
+description: Build or restyle web UI with no lines at all - no borders, dividers, rings or rules. Surfaces are told apart by fill, space and radius, on absolute black and white, with four pale tints that each carry one meaning (confirmed, check first, changed by you, failed) and a selected state that turns inverse. This is the Ink design system from Get Me Hired as a stand-alone skill - paste-ready Tailwind v4 tokens for light and dark, surface scopes that make any component right on a black card or a tint, component recipes, measured contrast, a thin overlay page scrollbar with no gutter, and a test that fails the build when a line class appears. Use when the user says "/borderless-ui", "borderless UI", "build this with no borders", "no lines", "remove the borders from this UI", "flat UI with no dividers", "black and white dashboard", "use the Ink system", "make it look like get-me-hired", "tints that mean something", or asks for a tracker, checker, review tool, admin panel or dashboard where a state must be read at a glance.
 license: MIT
 ---
 
 # Borderless UI: No Lines, and Colour That Means Something
 
-This skill makes an agent build interfaces the way Get Me Hired is built: a black rail, a white sheet, grey cards, and not one border anywhere. It copies two tested stylesheets and a rule test from `assets/`, wires fonts and theme to the project, builds with the recipes in `references/`, and proves the result in a real browser. The system inside is called Ink.
+This skill makes an agent build interfaces the way Get Me Hired is built: a black rail, a white sheet, grey cards, and not one border anywhere. It copies two tested stylesheets, the overlay page scrollbar and a rule test from `assets/`, wires fonts and theme to the project, builds with the recipes in `references/`, and proves the result in a real browser. The system inside is called Ink.
 
 ## When to Use
 
@@ -95,6 +95,7 @@ A surface that is not the ground carries one class, and everything inside it rea
 17. **No imagery.** No photos, illustrations or fetched logos. A company is its name and its first letter in a tile.
 18. **Both themes, both widths, every time.** Light and dark, 1280px and 360px.
 19. **No `src/` directory, and Bun first.** Files go in the project's root `styles/`, `lib/`, `app/` and `components/`. Use `bun add` and `bun test` unless the project already uses another tool.
+20. **The page scrollbar is the overlay thumb, by default.** The native page bar is a grey trough with a line at its edge, and its gutter shifts the layout sideways. It is hidden on `html` only, and a 4px pill in `ink-3` lies over the right edge while the page scrolls. Never hide the bar of an inner scroller: its thin pill is the only sign that a dropdown or a panel scrolls.
 
 ## What to Keep (Untouchables)
 
@@ -102,31 +103,57 @@ A surface that is not the ground carries one class, and everything inside it rea
 - **The scope CSS** in `assets/borderless.css`, above all the rule that each scope sets `--ring` on its children and never on itself. A ring is drawn outside its element, so a surface's own ring belongs to whatever it sits on.
 - **The radii** (12, 20, 28, pill), the spacing steps (4, 8, 12, 16, 24) and the three weights.
 - **The motion constants** in `references/setup.md`.
+- **The page scrollbar files** (`assets/scrollbar.ts`, `scrollbar.css`, `scrollbar.test.ts`). Change only imports, file locations and the test runner import. Keep its numbers, `aria-hidden`, the `(hover: hover) and (pointer: fine)` gate, and the rule that script writes nothing but `--thumb-h` and `--thumb-y`.
 - **The user's content.** Restyling changes classes, never copy, data, handlers, routes or accessible names.
 
 ## Method
 
 1. **Recon the project.** Find: the framework and its entry point, the global stylesheet, whether Tailwind v4 is installed (this skill needs v4), any existing tokens or component library, how the theme is switched today, the test runner, and whether a CSP forbids inline styles. Count the line classes so the size of the job is known: `grep -rnE "\b(border|divide|ring)(-[a-z0-9/\[\]-]+)?\b|<hr" app components --include=*.tsx | wc -l`.
-2. **Copy the stylesheets.** Put `assets/tokens.css` and `assets/borderless.css` in the project's `styles/` folder, unchanged. In the global stylesheet, import them after Tailwind:
+2. **Copy the stylesheets.** Put `assets/tokens.css`, `assets/borderless.css` and `assets/scrollbar.css` in the project's `styles/` folder, unchanged. In the global stylesheet, import them after Tailwind:
    ```css
    @import "tailwindcss";
    @import "./tokens.css";
    @import "./borderless.css";
+   @import "./scrollbar.css" layer(components);
    ```
    Remove the old colour tokens and base rules they replace, and tell the user which.
 3. **Wire the fonts and the theme** with [references/setup.md](references/setup.md): the three faces served from the app, the digits-only numerals face, `data-theme` on `<html>` (light, dark, or absent for "follow the system"), icons and the motion constants.
-4. **Write down the tint meanings** for this app, in its design doc or in a comment at the top of the component file. Use the defaults unless the app has a better word for each.
-5. **Build with the recipes** in [references/components.md](references/components.md). Start with the basic pieces (button, card with its tones, icon tile, banner, field), then the shell, then the screens. Reach for a recipe before inventing a pattern.
-6. **Replace each line as you go.** A border between two cards becomes space. A divider between rows becomes 4px of space, or each row its own fill. A bordered input becomes a nested pill with a label. An outlined selected state becomes inverse. Coloured status text becomes a tint with its mark and word, or plain text if it was never a check result.
-7. **Add the rule test.** Copy `assets/borderless-rules.test.ts` into the project, set its constants (the folders to scan and the path of the stylesheet that holds the scopes), and run it. Fix every finding. It stays in the suite, so a later change can't bring a line back.
-8. **Verify in a real browser.** At 1280px and 360px, in light and dark:
+4. **Mount the page scrollbar.** This is on by default. Copy `assets/scrollbar.ts` and `assets/scrollbar.test.ts` into `lib/`, and mount it once at the root:
+
+   **Vite or plain React** (`main.tsx`, before `createRoot`):
+   ```ts
+   import { mountScrollbar } from "@/lib/scrollbar";
+   mountScrollbar();
+   ```
+
+   **Next.js App Router** (a client component rendered once in `app/layout.tsx`, inside `<body>`):
+   ```tsx
+   "use client";
+   import { useEffect } from "react";
+   import { mountScrollbar } from "@/lib/scrollbar";
+
+   export function PageScrollbar() {
+     useEffect(() => mountScrollbar(), []);
+     return null;
+   }
+   ```
+
+   The thumb takes `ink-3` and `ink-2` from `borderless.css`, so there is no colour to set. Remove any old page-level scrollbar rules it replaces (`::-webkit-scrollbar` on `html` or `body`, `scrollbar-gutter`, a scrollbar library), and tell the user which. Leave it out in two cases only, and then also leave out the `scrollbar.css` import, since that file is what hides the native bar:
+   - **The page scrolls inside a wrapper** (`h-screen overflow-y-auto` on a root element). The document never scrolls there, so the thumb would never show. Say so, and ask whether to move the scroll to the document first.
+   - **The user asks to keep the native scrollbar.**
+5. **Write down the tint meanings** for this app, in its design doc or in a comment at the top of the component file. Use the defaults unless the app has a better word for each.
+6. **Build with the recipes** in [references/components.md](references/components.md). Start with the basic pieces (button, card with its tones, icon tile, banner, field), then the shell, then the screens. Reach for a recipe before inventing a pattern.
+7. **Replace each line as you go.** A border between two cards becomes space. A divider between rows becomes 4px of space, or each row its own fill. A bordered input becomes a nested pill with a label. An outlined selected state becomes inverse. Coloured status text becomes a tint with its mark and word, or plain text if it was never a check result.
+8. **Add the rule test.** Copy `assets/borderless-rules.test.ts` into the project, set its constants (the folders to scan and the path of the stylesheet that holds the scopes), and run it. Fix every finding. It stays in the suite, so a later change can't bring a line back.
+9. **Verify in a real browser.** At 1280px and 360px, in light and dark:
    - No visible line anywhere, and no shadow except on floats.
    - Tab through each surface: the focus ring is black on white surfaces and tints, white on black surfaces and the rail.
    - Every tinted thing has its mark and its word. Check the pairs against [references/contrast.md](references/contrast.md) if a new pair was made.
+   - The page scrollbar: on a long page the thumb fades in while scrolling and out about a second after. With a mouse, hovering the right edge widens it, and it can be dragged. A short page has no thumb. Going from a short page to a long one does not shift the layout sideways.
    - The console has no errors.
-9. **Deliver.** Name the files added and changed, the tint meanings chosen, the old tokens removed, anything invented that is not in this skill (so the user can decide if it joins the system), and the browser checks that passed.
+10. **Deliver.** Name the files added and changed, the tint meanings chosen, the old tokens and scrollbar rules removed, whether the page scrollbar was mounted (and why not, if it wasn't), anything invented that is not in this skill (so the user can decide if it joins the system), and the browser checks that passed.
 
-For an overlay page scrollbar with no gutter, use the `mobile-scrollbar` skill. For a `layoutId` pill that jumps while sliding, use `motion-pill-jump`.
+The page scrollbar files are the same ones the `mobile-scrollbar` skill ships. If that skill is installed, its notes cover the edge cases (a JavaScript project, plain HTML, the z-index stack). For a `layoutId` pill that jumps while sliding, use `motion-pill-jump`.
 
 ## Worked Example
 
@@ -192,4 +219,6 @@ Run these from the project root. Each is pass or fail.
 6. `grep -rn "text-ink-3" app components --include=*.tsx`: every match is a placeholder or disabled meta.
 7. `styles/tokens.css` has the same values as `assets/tokens.css` in this skill.
 8. Every field has a `<label>` or an accessible name, and every icon-only button has one too.
-9. The browser checks in step 8 of the method were run at both widths in both themes, and the report says which passed.
+9. `grep -rn "mountScrollbar(" app lib components` finds one call besides the definition in `lib/scrollbar.ts`, and `grep -rn "scrollbar-width: none" styles app` finds it only on `html`. Or the report says why the page scrollbar was left out.
+10. `bun test scrollbar` passes.
+11. The browser checks in step 9 of the method were run at both widths in both themes, and the report says which passed.

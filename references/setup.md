@@ -1,15 +1,17 @@
 # Setup
 
-How to wire the system into a project: the stylesheets, the fonts, the theme, icons, motion and the rule test. Next.js (App Router) and Vite are covered. Commands use Bun.
+How to wire the system into a project: the stylesheets, the fonts, the theme, the page scrollbar, icons, motion and the rule test. Next.js (App Router) and Vite are covered. Commands use Bun.
 
 There is no `src/` directory. Files go at the project root:
 
 ```
 styles/tokens.css               from assets/tokens.css, unchanged
 styles/borderless.css           from assets/borderless.css, unchanged
+styles/scrollbar.css            from assets/scrollbar.css, unchanged
 styles/fonts.css                the @font-face rules below
 assets/fonts/*.woff2            the font files
 lib/motion.ts                   the motion constants
+lib/scrollbar.ts                from assets/scrollbar.ts, with scrollbar.test.ts beside it
 borderless-rules.test.ts        from assets/, at the root or beside the components
 ```
 
@@ -24,6 +26,7 @@ In the global stylesheet (`app/globals.css` in Next.js, `styles/global.css` in V
 @import "./fonts.css";
 @import "./tokens.css";
 @import "./borderless.css";
+@import "./scrollbar.css" layer(components);
 ```
 
 Remove what they replace: old colour variables, an old `@theme` block for colours and radii, base rules for `body`, `a` and `:focus-visible`. Keep anything the project needs that this system does not cover.
@@ -199,6 +202,60 @@ document.documentElement.style.setProperty('--text-scale', '112.5%');
 ```
 
 Setting a custom property through the CSSOM is allowed under a strict style CSP. A `style=""` attribute is not. Check every screen at the largest size.
+
+## Page scrollbar
+
+On by default. The native page scrollbar is hidden, so there is no gutter and nothing jumps sideways when a page gets long enough to scroll. A 4px pill thumb lies over the right edge in a 12px strip. It fades in while the page scrolls and out 0.9 seconds after. With a mouse it also wakes at the edge, widens to 6px, can be dragged, and a click on the strip jumps there. On touch it only shows where you are. It is hidden from assistive tech: keyboard, wheel and touch scrolling stay the browser's own.
+
+Three files, copied unchanged apart from imports and the test runner import:
+
+| File | Goes to | What it is |
+|---|---|---|
+| `assets/scrollbar.css` | `styles/scrollbar.css` | Hides the native bar on `html` and draws the strip and thumb |
+| `assets/scrollbar.ts` | `lib/scrollbar.ts` | `mountScrollbar()`, which adds the bar and returns a function that removes it |
+| `assets/scrollbar.test.ts` | `lib/scrollbar.test.ts` | Five tests of the thumb's geometry, for `bun test` |
+
+Import the CSS into the components layer, so the Tailwind utilities still come after it:
+
+```css
+@import "./scrollbar.css" layer(components);
+```
+
+The thumb's colours are set in `borderless.css`: `--scrollbar-thumb` is `ink-3` and `--scrollbar-thumb-active` is `ink-2`, the same inks as the inner scrollers. There is nothing to map.
+
+Mount it once, at the root.
+
+**Vite or plain React** (`main.tsx`, before `createRoot`):
+
+```ts
+import { mountScrollbar } from "@/lib/scrollbar";
+mountScrollbar();
+```
+
+**Next.js App Router** (a client component rendered once in `app/layout.tsx`, inside `<body>`):
+
+```tsx
+"use client";
+import { useEffect } from "react";
+import { mountScrollbar } from "@/lib/scrollbar";
+
+export function PageScrollbar() {
+  useEffect(() => mountScrollbar(), []);
+  return null;
+}
+```
+
+The CSS hides the native bar from the first paint, so nothing shifts when the effect runs. A second mount does nothing, and StrictMode's double effect is safe: the cleanup removes the first bar.
+
+Notes:
+
+- **One bar per page.** It tracks the window's scroll only. Inner scroll areas keep the thin pill from `borderless.css`, and are never hidden.
+- **If the page scrolls inside a wrapper** (`h-screen overflow-y-auto` on a root element), the document never scrolls and the thumb never shows. Move the scroll to the document, or leave the page scrollbar out: drop both the mount and the `scrollbar.css` import, since that file is what hides the native bar.
+- **No inline styles.** Script writes only `--thumb-h` and `--thumb-y`, through `style.setProperty`, which a strict CSP allows.
+- **Z order.** The bar is `z-index: 60`, above the toast and popovers. A native `<dialog>` is in the browser's top layer, so it stays above the bar.
+- **Reduced motion and print** are handled in the CSS: no fades, and no bar on paper.
+
+These are the files the `mobile-scrollbar` skill ships. That skill's notes cover a JavaScript project and a plain HTML page.
 
 ## Icons
 

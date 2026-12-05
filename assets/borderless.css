@@ -1,0 +1,403 @@
+/*
+ * Borderless UI (the Ink system) for Tailwind CSS v4.
+ *
+ * Load it from the project's global stylesheet, after Tailwind and the tokens:
+ *
+ *   @import "tailwindcss";
+ *   @import "./tokens.css";
+ *   @import "./borderless.css";
+ *
+ * It gives the tokens their Tailwind names, writes out the text styles, and
+ * sets the roles again inside each surface. The colour values stay in
+ * tokens.css. The fonts are wired per project: see references/setup.md.
+ */
+
+/* Tailwind names for the tokens. */
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-card-nested: var(--card-nested);
+  --color-rail: var(--rail);
+  --color-rail-foreground: var(--rail-foreground);
+  --color-foreground: var(--foreground);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --color-ring: var(--ring);
+  --color-signal: var(--signal);
+
+  --color-tint-lime: var(--tint-lime);
+  --color-tint-lime-deep: var(--tint-lime-deep);
+  --color-tint-peach: var(--tint-peach);
+  --color-tint-peach-deep: var(--tint-peach-deep);
+  --color-tint-lilac: var(--tint-lilac);
+  --color-tint-lilac-deep: var(--tint-lilac-deep);
+  --color-tint-rose: var(--tint-rose);
+  --color-tint-rose-deep: var(--tint-rose-deep);
+  --color-on-tint: var(--on-tint);
+
+  /* Each face is a variable set by the font loader (next/font), or else the
+     family name declared with @font-face. See references/setup.md. */
+  --font-display: var(--font-figtree, "Figtree"), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-mozilla-text, "Mozilla Text"), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-cascadia-code, "Cascadia Code"), ui-monospace, "SFMono-Regular", monospace;
+  --font-numeric: "Ink Numerals", var(--font-mozilla-text, "Mozilla Text"), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-tile: 12px;
+  --radius-card: 20px;
+  --radius-frame: 28px;
+  --radius-pill: 9999px;
+
+  --shadow-float: var(--shadow-float-value);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --spacing-gutter: var(--gutter);
+  --spacing-card: var(--pad-card);
+}
+
+/*
+ * The text styles. Sizes are in rem so a text size setting can scale them.
+ * The Figtree styles name their face. The rest inherit Mozilla Text from the
+ * page.
+ */
+@utility type-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility type-numeral {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+@utility type-card-title {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+@utility type-button {
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+@utility type-eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+@utility type-readout {
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+@utility type-body {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  font-weight: 400;
+}
+@utility type-body-strong {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  font-weight: 600;
+}
+@utility type-small {
+  font-size: 0.78125rem;
+  line-height: 1.45;
+  font-weight: 400;
+}
+/* A bottom bar's labels: the one 11px style in sentence case, always under an icon. */
+@utility type-tab {
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  font-weight: 500;
+}
+@utility type-data {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+@layer base {
+  html {
+    /* An optional text size setting: 100%, 112.5% or 125%, set from script. */
+    font-size: var(--text-scale, 100%);
+    font-family: var(--font-sans);
+    background: var(--background);
+    color: var(--foreground);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Inner scrollers (a dropdown, the rail, a panel, a dialog, a text box): a
+     4px pill 3px from the edge in the surface's ink-3, ink-2 on hover. No track
+     and no arrow buttons. The transparent border is space, not a line: the
+     thumb is painted inside it. Chromium and Safari take the ::-webkit rules;
+     Chromium ignores them on an element with scrollbar-color or scrollbar-width
+     set, so only Firefox gets those. In forced colours the browser's own bar
+     stays, since a repainted transparent border would show. */
+  @media not (forced-colors: active) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    /* The thumb stops short of the ends, so it stays inside a rounded corner:
+       at 16px, a 28px corner (the rail's, the largest) is clear of it. */
+    ::-webkit-scrollbar-track:vertical {
+      margin: 16px 0;
+    }
+    ::-webkit-scrollbar-track:horizontal {
+      margin: 0 16px;
+    }
+    ::-webkit-scrollbar-button {
+      display: none;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--ink-3) padding-box;
+      border: 3px solid transparent;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+      background-color: var(--ink-2);
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--ink-3) transparent;
+      }
+    }
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  /* Keyboard focus: a 2px ring with a 2px gap. The only outline in the system. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /*
+   * Links in running text keep an underline. There is no coloured text, so
+   * nothing else would mark a link (WCAG 1.4.1). A link drawn as a button or
+   * a nav item takes `no-underline`.
+   */
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  button,
+  select,
+  input,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  dialog::backdrop {
+    background: var(--scrim);
+  }
+
+  /* A count in body text keeps its width: the digits alone come from Figtree. */
+  .tabular {
+    font-family: var(--font-numeric);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/*
+ * Surface scopes. A surface that is not the ground sets the roles again for
+ * everything inside it, so `text-ink-2`, `bg-card-nested`, a button or the
+ * focus ring is right on a black card, a tint or the rail with no extra class.
+ *
+ *   on-inverse   the selected thing, the main card: the other palette
+ *   on-tint      a tinted card: black text in both themes
+ *   on-rail      the navigation rail: white text in both themes
+ *   on-float     a menu, dialog or panel: the surface with the shadow (an
+ *                inverse toast adds it with `shadow-float`)
+ *
+ * An inverse surface inside an inverse surface is the ground again. Scopes do
+ * not nest deeper than that.
+ *
+ * The focus ring is drawn outside an element, so a surface's own ring belongs
+ * to whatever it sits on. That is why each scope sets `--ring` on its children
+ * and never on itself.
+ */
+@layer components {
+  .on-inverse {
+    --background: var(--flip-background);
+    --card: var(--flip-card);
+    --card-nested: var(--flip-card-nested);
+    --foreground: var(--flip-foreground);
+    --ink-2: var(--flip-ink-2);
+    --ink-3: var(--flip-ink-3);
+    --inverse: var(--base-background);
+    --inverse-foreground: var(--base-foreground);
+    background-color: var(--flip-background);
+    color: var(--flip-foreground);
+  }
+  .on-inverse > * {
+    --ring: var(--flip-foreground);
+  }
+
+  .on-inverse .on-inverse {
+    --background: var(--base-background);
+    --card: var(--base-card);
+    --card-nested: var(--base-card-nested);
+    --foreground: var(--base-foreground);
+    --ink-2: var(--base-ink-2);
+    --ink-3: var(--base-ink-3);
+    --inverse: var(--flip-background);
+    --inverse-foreground: var(--flip-foreground);
+    background-color: var(--base-background);
+    color: var(--base-foreground);
+  }
+  .on-inverse .on-inverse > * {
+    --ring: var(--base-foreground);
+  }
+
+  /* A float starts from the theme's own palette, whatever it was opened from. */
+  .on-float {
+    --background: var(--float);
+    --card: var(--float-card);
+    --card-nested: var(--float-card-nested);
+    --foreground: var(--base-foreground);
+    --ink-2: var(--base-ink-2);
+    --ink-3: var(--base-ink-3);
+    --inverse: var(--flip-background);
+    --inverse-foreground: var(--flip-foreground);
+    background-color: var(--float);
+    color: var(--base-foreground);
+    box-shadow: var(--shadow-float-value);
+  }
+  .on-float > * {
+    --ring: var(--base-foreground);
+  }
+
+  .on-float .on-inverse {
+    --background: var(--flip-background);
+    --card: var(--flip-card);
+    --card-nested: var(--flip-card-nested);
+    --foreground: var(--flip-foreground);
+    --ink-2: var(--flip-ink-2);
+    --ink-3: var(--flip-ink-3);
+    --inverse: var(--base-background);
+    --inverse-foreground: var(--base-foreground);
+    background-color: var(--flip-background);
+    color: var(--flip-foreground);
+  }
+  .on-float .on-inverse > * {
+    --ring: var(--flip-foreground);
+  }
+
+  .on-tint,
+  .on-inverse .on-tint {
+    --background: var(--w-background);
+    --card: rgb(255 255 255 / 0.6);
+    --card-nested: rgb(0 0 0 / 0.07);
+    --foreground: var(--on-tint);
+    --ink-2: var(--w-ink-2); /* 5.45 or more on every tint */
+    --ink-3: var(--w-ink-2);
+    --inverse: var(--w-foreground);
+    --inverse-foreground: var(--w-background);
+    color: var(--on-tint);
+  }
+  .on-tint > *,
+  .on-inverse .on-tint > * {
+    --ring: var(--on-tint);
+  }
+
+  .on-rail {
+    --background: var(--rail);
+    --card: rgb(255 255 255 / 0.08);
+    --card-nested: rgb(255 255 255 / 0.14);
+    --foreground: var(--rail-foreground);
+    --ink-2: rgb(255 255 255 / 0.7); /* 10.02 on the rail in light, 9.39 in dark */
+    --ink-3: rgb(255 255 255 / 0.7);
+    --inverse: var(--k-foreground);
+    --inverse-foreground: var(--k-background);
+    background-color: var(--rail);
+    color: var(--rail-foreground);
+  }
+  .on-rail > * {
+    --ring: var(--rail-foreground);
+  }
+}
+
+/*
+ * 16px inputs on phones, so iOS doesn't zoom the page on focus. Outside any
+ * layer on purpose: unlayered rules beat the type-* utilities, which set a
+ * smaller size on the same inputs.
+ */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+/* The signal dot pulses only while something is running. */
+@keyframes ink-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@utility animate-signal-dot {
+  animation: ink-pulse 2s ease-in-out infinite;
+}
+
+/* A side panel slides 24px from the right while fading in. */
+@keyframes ink-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@utility animate-panel-in {
+  animation: ink-panel-in 320ms var(--ease-out-quint);
+}
+
+/* Reduced motion: no slides, no pulse, nothing staggered. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

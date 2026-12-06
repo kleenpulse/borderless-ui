@@ -12,6 +12,7 @@ styles/fonts.css                the @font-face rules below
 assets/fonts/*.woff2            the font files
 lib/motion.ts                   the motion constants
 lib/scrollbar.ts                from assets/scrollbar.ts, with scrollbar.test.ts beside it
+lib/sideways-scroll.ts          from assets/sideways-scroll.ts, when a row scrolls sideways
 borderless-rules.test.ts        from assets/, at the root or beside the components
 ```
 
@@ -249,13 +250,36 @@ The CSS hides the native bar from the first paint, so nothing shifts when the ef
 
 Notes:
 
-- **One bar per page.** It tracks the window's scroll only. Inner scroll areas keep the thin pill from `borderless.css`, and are never hidden.
+- **One bar per page.** It tracks the window's scroll only. Inner scroll areas keep the thin pill from `borderless.css`, and are never hidden. A row that scrolls sideways hides its pill the same way this bar does: see [Sideways scrollers](#sideways-scrollers).
 - **If the page scrolls inside a wrapper** (`h-screen overflow-y-auto` on a root element), the document never scrolls and the thumb never shows. Move the scroll to the document, or leave the page scrollbar out: drop both the mount and the `scrollbar.css` import, since that file is what hides the native bar.
 - **No inline styles.** Script writes only `--thumb-h` and `--thumb-y`, through `style.setProperty`, which a strict CSP allows.
 - **Z order.** The bar is `z-index: 60`, above the toast and popovers. A native `<dialog>` is in the browser's top layer, so it stays above the bar.
 - **Reduced motion and print** are handled in the CSS: no fades, and no bar on paper.
 
 These are the files the `mobile-scrollbar` skill ships, with the credit line added at the top. That skill's notes cover a JavaScript project and a plain HTML page.
+
+## Sideways scrollers
+
+A row that scrolls sideways (a board's columns, a strip of chips, a long command) follows the page scrollbar, not the inner scrollers: its thumb is hidden at rest, fades in while the row scrolls and out 0.9 seconds after. Hovering the hidden thumb still shows it in `ink-2`, so a mouse can find it and drag it. While the pointer is over the row, the mouse wheel scrolls it sideways and stays with it at either end, so reaching the edge never scrolls the page.
+
+Copy `assets/sideways-scroll.ts` to `lib/sideways-scroll.ts`. The CSS is already in `borderless.css` (`.scroll-x`). Then, on each such row:
+
+```tsx
+import { useSidewaysScroll } from "@/lib/sideways-scroll";
+
+const rowRef = useSidewaysScroll<HTMLDivElement>();
+
+<div ref={rowRef} className="scroll-x flex gap-2 overflow-x-auto overscroll-x-contain">
+```
+
+Notes:
+
+- **All three classes.** `scroll-x` hides the thumb, `overflow-x-auto` makes the row scroll, and `overscroll-x-contain` stops a touchpad or Shift + wheel at the edges as the hook stops the wheel.
+- **A row that becomes a column** at a breakpoint (`lg:flex-col lg:overflow-visible`) is fine: the hook acts only while the row really scrolls sideways.
+- **The cost:** while the pointer is over a wide row, the wheel scrolls the row, not the page. Keep tall areas (a whole board) in mind: the page still scrolls from anywhere else, and from the keyboard.
+- **No inline styles.** The hook only sets and removes `data-scrolling`.
+- **Reduced motion and forced colours** are handled in the CSS: no fade, and the browser's own bar in forced colours.
+- **A row that shows its overflow some other way** (a fade at the edge, a "More" chip) may still hide its bar entirely with `[scrollbar-width:none] [&::-webkit-scrollbar]:hidden`.
 
 ## Icons
 

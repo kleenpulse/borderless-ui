@@ -4,7 +4,7 @@ description: Build or restyle web UI with no lines at all - no borders, dividers
 license: MIT
 metadata:
   author: Vxrcel
-  version: "1.0.0"
+  version: "1.1.0"
   repository: https://github.com/kleenpulse/borderless-ui
 ---
 
@@ -99,7 +99,7 @@ A surface that is not the ground carries one class, and everything inside it rea
 17. **No imagery.** No photos, illustrations or fetched logos. A company is its name and its first letter in a tile.
 18. **Both themes, both widths, every time.** Light and dark, 1280px and 360px.
 19. **No `src/` directory, and Bun first.** Files go in the project's root `styles/`, `lib/`, `app/` and `components/`. Use `bun add` and `bun test` unless the project already uses another tool.
-20. **The page scrollbar is the overlay thumb, by default.** The native page bar is a grey trough with a line at its edge, and its gutter shifts the layout sideways. It is hidden on `html` only, and a 4px pill in `ink-3` lies over the right edge while the page scrolls. Never hide the bar of an inner scroller: its thin pill is the only sign that a dropdown or a panel scrolls.
+20. **The page scrollbar is the overlay thumb, by default.** The native page bar is a grey trough with a line at its edge, and its gutter shifts the layout sideways. It is hidden on `html` only, and a 4px pill in `ink-3` lies over the right edge while the page scrolls. Never hide the bar of an inner scroller: its thin pill is the only sign that a dropdown or a panel scrolls. The one exception is a row that scrolls sideways: it auto-hides its bar like the page scrollbar (`scroll-x` with `useSidewaysScroll()`), and the mouse wheel stays in the row at its ends.
 
 ## What to Keep (Untouchables)
 
@@ -108,6 +108,7 @@ A surface that is not the ground carries one class, and everything inside it rea
 - **The radii** (12, 20, 28, pill), the spacing steps (4, 8, 12, 16, 24) and the three weights.
 - **The motion constants** in `references/setup.md`.
 - **The page scrollbar files** (`assets/scrollbar.ts`, `scrollbar.css`, `scrollbar.test.ts`). Change only imports, file locations and the test runner import. Keep its numbers, `aria-hidden`, the `(hover: hover) and (pointer: fine)` gate, and the rule that script writes nothing but `--thumb-h` and `--thumb-y`.
+- **The sideways scroller** (`assets/sideways-scroll.ts` and the `.scroll-x` rules in `borderless.css`). Keep its 900ms idle time, the same as the page scrollbar's, and the rule that script sets nothing but `data-scrolling`.
 - **The credit.** Each copied file starts with one line naming the skill, its licence and its source, and `tokens.css` holds one marker, `--borderless-ui`, that styles nothing. The MIT licence asks that the notice stays with copies. Keep both, and never add a badge, a link or any text a visitor can see. If the user asks to remove the marker, remove it.
 - **The user's content.** Restyling changes classes, never copy, data, handlers, routes or accessible names.
 
@@ -146,6 +147,8 @@ A surface that is not the ground carries one class, and everything inside it rea
    The thumb takes `ink-3` and `ink-2` from `borderless.css`, so there is no colour to set. Remove any old page-level scrollbar rules it replaces (`::-webkit-scrollbar` on `html` or `body`, `scrollbar-gutter`, a scrollbar library), and tell the user which. Leave it out in two cases only, and then also leave out the `scrollbar.css` import, since that file is what hides the native bar:
    - **The page scrolls inside a wrapper** (`h-screen overflow-y-auto` on a root element). The document never scrolls there, so the thumb would never show. Say so, and ask whether to move the scroll to the document first.
    - **The user asks to keep the native scrollbar.**
+
+   If any row scrolls sideways (a board's columns, a strip of chips, a long command), also copy `assets/sideways-scroll.ts` into `lib/`, and give each such row `scroll-x overflow-x-auto overscroll-x-contain` and the ref from `useSidewaysScroll()`. See [references/setup.md](references/setup.md#sideways-scrollers).
 5. **Write down the tint meanings** for this app, in its design doc or in a comment at the top of the component file. Use the defaults unless the app has a better word for each.
 6. **Build with the recipes** in [references/components.md](references/components.md). Start with the basic pieces (button, card with its tones, icon tile, banner, field), then the shell, then the screens. Reach for a recipe before inventing a pattern.
 7. **Replace each line as you go.** A border between two cards becomes space. A divider between rows becomes 4px of space, or each row its own fill. A bordered input becomes a nested pill with a label. An outlined selected state becomes inverse. Coloured status text becomes a tint with its mark and word, or plain text if it was never a check result.
@@ -155,6 +158,7 @@ A surface that is not the ground carries one class, and everything inside it rea
    - Tab through each surface: the focus ring is black on white surfaces and tints, white on black surfaces and the rail.
    - Every tinted thing has its mark and its word. Check the pairs against [references/contrast.md](references/contrast.md) if a new pair was made.
    - The page scrollbar: on a long page the thumb fades in while scrolling and out about a second after. With a mouse, hovering the right edge widens it, and it can be dragged. A short page has no thumb. Going from a short page to a long one does not shift the layout sideways.
+   - Each row that scrolls sideways: no bar at rest, the bar while it scrolls, gone about a second after. With the pointer over it, the mouse wheel scrolls it sideways and the page does not move at either end.
    - The console has no errors.
 10. **Deliver.** Name the files added and changed, the tint meanings chosen, the old tokens and scrollbar rules removed, whether the page scrollbar was mounted (and why not, if it wasn't), anything invented that is not in this skill (so the user can decide if it joins the system), and the browser checks that passed.
 
@@ -226,4 +230,5 @@ Run these from the project root. Each is pass or fail.
 8. Every field has a `<label>` or an accessible name, and every icon-only button has one too.
 9. `grep -rn "mountScrollbar(" app lib components` finds one call besides the definition in `lib/scrollbar.ts`, and `grep -rn "scrollbar-width: none" styles app` finds it only on `html`. Or the report says why the page scrollbar was left out.
 10. `bun test scrollbar` passes.
-11. The browser checks in step 9 of the method were run at both widths in both themes, and the report says which passed.
+11. `grep -rnE "overflow-x-(auto|scroll)" app components --include=*.tsx`: every match also has `scroll-x`, `overscroll-x-contain` and a `useSidewaysScroll()` ref, or hides its bar on purpose because the row shows its overflow some other way.
+12. The browser checks in step 9 of the method were run at both widths in both themes, and the report says which passed.

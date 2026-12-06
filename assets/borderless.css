@@ -1,4 +1,4 @@
-/*! borderless-ui 1.0.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
+/*! borderless-ui 1.1.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
 /*
  * Borderless UI (the Ink system) for Tailwind CSS v4.
  *
@@ -157,7 +157,9 @@
      thumb is painted inside it. Chromium and Safari take the ::-webkit rules;
      Chromium ignores them on an element with scrollbar-color or scrollbar-width
      set, so only Firefox gets those. In forced colours the browser's own bar
-     stays, since a repainted transparent border would show. */
+     stays, since a repainted transparent border would show. A row that scrolls
+     sideways is the one exception: it takes .scroll-x (components layer) and
+     hides its thumb until it scrolls, like the page scrollbar. */
   @media not (forced-colors: active) {
     ::-webkit-scrollbar {
       width: 10px;
@@ -355,6 +357,41 @@
   .on-rail > * {
     --ring: var(--rail-foreground);
   }
+
+  /* A row that scrolls sideways (lib/sideways-scroll.ts) hides its thumb like
+     the page scrollbar: transparent at rest, ink-3 while the row scrolls, then
+     a 400ms fade 0.9s after the last scroll. Hovering the thumb still shows it
+     in ink-2, so a mouse can find it. Pair with overflow-x-auto and
+     overscroll-x-contain. */
+  @media not (forced-colors: active) {
+    .scroll-x {
+      --scroll-x-thumb: transparent;
+      transition: --scroll-x-thumb 400ms cubic-bezier(0, 0, 0.2, 1);
+    }
+    .scroll-x[data-scrolling] {
+      --scroll-x-thumb: var(--ink-3);
+      transition-duration: 150ms;
+    }
+    .scroll-x::-webkit-scrollbar-thumb {
+      background-color: var(--scroll-x-thumb);
+    }
+    .scroll-x::-webkit-scrollbar-thumb:hover,
+    .scroll-x::-webkit-scrollbar-thumb:active {
+      background-color: var(--ink-2);
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      .scroll-x {
+        scrollbar-color: var(--scroll-x-thumb) transparent;
+      }
+    }
+  }
+}
+
+/* Registered so the sideways thumb can fade; an unregistered property only flips. */
+@property --scroll-x-thumb {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
 }
 
 /*

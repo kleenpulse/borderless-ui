@@ -1,4 +1,4 @@
-/*! borderless-ui 1.0.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
+/*! borderless-ui 1.1.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
 // Borderless UI's rules, checked on every component: no lines anywhere, no raw
 // colours, and shadows only on what floats. The one outline allowed is the
 // keyboard focus ring.

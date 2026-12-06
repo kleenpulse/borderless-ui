@@ -1,4 +1,4 @@
-/*! borderless-ui 1.0.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
+/*! borderless-ui 1.1.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
 // The page scrollbar: a thin thumb laid over the right edge, shown while the
 // page scrolls. The native one is hidden in CSS, so there is no gutter and the
 // layout never shifts when a page becomes long enough to scroll.

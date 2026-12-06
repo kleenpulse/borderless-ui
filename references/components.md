@@ -382,7 +382,9 @@ The outer element sticks and the inner one floats, so the shadow is not clipped.
 
 **The page scrollbar** is the overlay thumb, on by default: a 4px `ink-3` pill over the right edge, shown while the page scrolls, with no gutter. It is not a component to place. `mountScrollbar()` adds it once at the root (see [setup.md](setup.md#page-scrollbar)).
 
-**Inner scrollers** (a dropdown, the rail, a side panel, a dialog, a text box) need no class. The base layer gives each a 4px pill thumb 3px from the edge, in the `ink-3` of the surface it sits on and `ink-2` on hover, with no track and no arrow buttons. It is always shown, since it is the only sign that a dropdown scrolls. Never hide it with `scrollbar-width: none`, except on a row that scrolls sideways and shows that some other way.
+**Inner scrollers** (a dropdown, the rail, a side panel, a dialog, a text box) need no class. The base layer gives each a 4px pill thumb 3px from the edge, in the `ink-3` of the surface it sits on and `ink-2` on hover, with no track and no arrow buttons. It is always shown, since it is the only sign that a dropdown scrolls. Never hide it with `scrollbar-width: none`.
+
+**Sideways scrollers** (a board's columns, a strip of chips, a long command) are the exception: they hide the thumb like the page scrollbar. It fades in while the row scrolls and out 0.9 seconds after, and hovering it still shows it. Give the row `scroll-x overflow-x-auto overscroll-x-contain` and the ref from `useSidewaysScroll()` (see [setup.md](setup.md#sideways-scrollers)). The mouse wheel then scrolls the row sideways and never passes to the page at its ends. A row that shows its overflow some other way may hide the bar entirely.
 
 ## Shell
 

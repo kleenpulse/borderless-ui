@@ -37,9 +37,9 @@ A float steps up to `#1f1f1f` in dark, with its own card (`#2a2a2a`) and nested 
 | Ticked (`inverse` fill) on background / card / nested | 21.00 / 19.09 / 17.30 | 21.00 / 18.42 / 16.48 | Pass |
 | Ticked (`inverse` fill) on float / float card / float nested | 21.00 / 19.09 / 17.30 | 16.48 / 14.35 / 12.27 | Pass |
 
-## Inner scrollbar thumb
+## Scrollbar thumb
 
-As a control, at 3:1 or more on every surface: `ink-3` on float 3.95 light and 3.84 dark, on a card 3.59 and 4.29, on nested 3.25 and 3.84, on inverse 4.89 and 3.95, on the rail 10.02 and 9.39, on a tint 7.09.
+As a control, at 3:1 or more on every surface. It takes the `ink-3` of the surface it lies on: on the ground 3.95 light and 4.89 dark, on float 3.95 and 3.84, on a card 3.59 and 4.29, on nested 3.25 and 3.84, on inverse 4.89 and 3.95, on the rail 10.02 and 9.39, on the four pale tints 6.40 or more.
 
 ## Fills against what they sit on
 

@@ -30,9 +30,9 @@ It rests on six decisions:
 - Wires three self-hosted faces: Figtree, Mozilla Text and Cascadia Code
 - Builds with recipes for buttons, pill choices, fields, a checkbox drawn as a glyph, cards, banners, rows, menus, dialogs, toasts, the rail and the bottom bar
 - Replaces each border with the right thing: space, a fill step, a tint with its mark and word, or an inverse selected state
-- Swaps the native page scrollbar for a thin overlay thumb by default: no gutter, no grey trough, and the layout never jumps sideways
-- Hides the bar of a row that scrolls sideways until it scrolls, like the page bar, and keeps the mouse wheel in the row at its ends
-- Adds a test that fails on a line class, an `<hr>`, a raw colour or a card shadow
+- Swaps the native scrollbars for one thin overlay thumb by default, on the page and on every list, panel, dialog and wide row: no gutter, no grey trough, and the layout never jumps sideways
+- Keeps the mouse wheel in a row that scrolls sideways, also at its ends
+- Adds a test that fails on a line class, an `<hr>`, a raw colour, a card shadow or a scroller without its thumb
 - Ends with a browser check in both themes at desktop and phone width
 
 ## What it refuses to do
@@ -41,6 +41,7 @@ It rests on six decisions:
 - Use a tint for decoration, a category or a mood, or colour any text
 - Let a tint be the only sign of a state: each one carries its mark and its word
 - Put a shadow on a card, or a second inverse card on a screen
+- Leave anything that scrolls with no bar at all
 - Soften the black or the white, or add a grey
 - Half-migrate an app
 - Load fonts, icons or images from another site
@@ -61,10 +62,11 @@ SKILL.md                          rules, method, worked example, self-check
 assets/tokens.css                 the colour tokens, light and dark
 assets/borderless.css             Tailwind v4 bridge, text styles, surface scopes, scrollbars, reduced motion
 assets/borderless-rules.test.ts   the rule check, for bun test
-assets/scrollbar.ts               the overlay page scrollbar, with scrollbar.css and scrollbar.test.ts
-assets/sideways-scroll.ts         the hook for rows that scroll sideways (auto-hiding bar, wheel kept in the row)
+assets/scrollbar.ts               the page's overlay thumb, with scrollbar.css and scrollbar.test.ts
+assets/scroll-thumb.ts            the same thumb for anything else that scrolls, with ScrollThumb.tsx for React
+assets/sideways-scroll.ts         the hook that keeps the mouse wheel in a row that scrolls sideways
 references/components.md          class strings for every control and piece
-references/setup.md               fonts, theme, icons, motion, the rule test
+references/setup.md               fonts, theme, scrollbars, icons, motion, the rule test
 references/contrast.md            every pair, measured
 ```
 

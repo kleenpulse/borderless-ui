@@ -1,4 +1,4 @@
-/*! borderless-ui 1.1.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
+/*! borderless-ui 1.2.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
 // The page scrollbar: a thin thumb laid over the right edge, shown while the
 // page scrolls. The native one is hidden in CSS, so there is no gutter and the
 // layout never shifts when a page becomes long enough to scroll.
@@ -10,8 +10,11 @@
 //
 // Script sets only two custom properties on the thumb (--thumb-h, --thumb-y),
 // through the CSSOM, so it works under a CSP with no 'unsafe-inline' for styles.
+//
+// scroll-thumb.ts gives the same thumb to whatever else scrolls, a panel, a list
+// or a table, and takes its arithmetic from here.
 
-const IDLE_MS = 900;
+export const IDLE_MS = 900;
 /** Long pages still get a thumb big enough to grab. */
 const MIN_THUMB = 32;
 /** A gap at the top and bottom of the window. */
@@ -26,11 +29,15 @@ export interface ThumbGeometry {
   end: number;
 }
 
-/** The thumb's size for a page `scrollHeight` tall in a window `viewport` tall. */
-export function thumbGeometry(scrollHeight: number, viewport: number): ThumbGeometry {
+/**
+ * The thumb's size for a page `scrollHeight` tall in a window `viewport` tall.
+ * `length` is how long the track is, where round corners make it shorter than
+ * the view.
+ */
+export function thumbGeometry(scrollHeight: number, viewport: number, length = viewport): ThumbGeometry {
   const end = scrollHeight - viewport;
-  if (end <= 0 || viewport <= INSET * 2) return { height: 0, travel: 0, end: 0 };
-  const track = viewport - INSET * 2;
+  if (end <= 0 || length <= INSET * 2) return { height: 0, travel: 0, end: 0 };
+  const track = length - INSET * 2;
   const height = Math.min(track, Math.max(MIN_THUMB, Math.round((track * viewport) / scrollHeight)));
   return { height, travel: track - height, end };
 }
@@ -46,6 +53,14 @@ export function scrollForTrackClick(geometry: ThumbGeometry, clientY: number): n
   if (geometry.travel <= 0) return 0;
   const share = Math.min(1, Math.max(0, (clientY - INSET - geometry.height / 2) / geometry.travel));
   return share * geometry.end;
+}
+
+/**
+ * How far from a round corner the track begins, for a thumb `gap` px off the
+ * edge, so the corner never cuts it.
+ */
+export function cornerRoom(radius: number, gap: number): number {
+  return radius <= gap ? 0 : Math.ceil(radius - Math.sqrt(radius ** 2 - (radius - gap) ** 2));
 }
 
 /**

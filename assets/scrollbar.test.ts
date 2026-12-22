@@ -1,7 +1,7 @@
-/*! borderless-ui 1.1.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
+/*! borderless-ui 1.2.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
 // Bun's runner by default. In a Vitest project, import from 'vitest' instead.
 import { describe, expect, it } from 'bun:test';
-import { scrollForTrackClick, thumbGeometry, thumbOffset } from './scrollbar';
+import { cornerRoom, scrollForTrackClick, thumbGeometry, thumbOffset } from './scrollbar';
 
 describe('the page scrollbar', () => {
   it('has no thumb when the page fits the window', () => {
@@ -35,5 +35,23 @@ describe('the page scrollbar', () => {
     expect(scrollForTrackClick(geometry, 201)).toBe(0);
     expect(scrollForTrackClick(geometry, 400)).toBe(400);
     expect(scrollForTrackClick(geometry, 790)).toBe(800);
+  });
+});
+
+describe('the thumb of a panel', () => {
+  it('sizes the thumb for a track that round corners make shorter than the view', () => {
+    // A 696px track beside an 800px view: the thumb is still half of it, and the end is still 800px away.
+    expect(thumbGeometry(1600, 800, 700)).toEqual({ height: 348, travel: 348, end: 800 });
+  });
+
+  it('has none where the corners leave no track', () => {
+    expect(thumbGeometry(1600, 800, 4)).toEqual({ height: 0, travel: 0, end: 0 });
+  });
+
+  it('begins where a round corner no longer cuts it', () => {
+    expect(cornerRoom(0, 3)).toBe(0);
+    expect(cornerRoom(28, 3)).toBe(16);
+    // The slim thumb stands 1px off the edge, so the same corner takes more of its track.
+    expect(cornerRoom(22, 1)).toBe(16);
   });
 });

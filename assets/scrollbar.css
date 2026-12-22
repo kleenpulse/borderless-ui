@@ -1,26 +1,39 @@
-/*! borderless-ui 1.1.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
+/*! borderless-ui 1.2.0 | (c) 2026 Vxrcel | MIT | https://github.com/kleenpulse/borderless-ui */
 /*
- * The overlay page scrollbar (scrollbar.ts): a 12px strip on the right edge
- * holding a 4px pill thumb. It is fixed and moves only by transform, so it never
- * takes space or causes layout. Script sets --thumb-h and --thumb-y; everything
- * else is here.
+ * One overlay scrollbar in two places: a 4px pill over the edge of whatever
+ * scrolls.
+ *
+ *   .scrollbar     the page's own, on the window's right edge (scrollbar.ts)
+ *   .scroll-strip  for anything else that scrolls, a panel, a list or a wide
+ *                  table. It stands right before the scroller (scroll-thumb.ts).
+ *
+ * Both are a 12px strip that lies over the content and moves only by transform,
+ * so they never take space or cause layout. Script sets data attributes and the
+ * custom properties --thumb-h, --thumb-y, --strip-l, --strip-x and --strip-y;
+ * everything else is here.
  *
  * Colours: set --scrollbar-thumb and --scrollbar-thumb-active to the project's
- * muted and secondary text tokens. The fallbacks follow the page's text colour,
- * so they work in light and dark with no tokens at all.
+ * muted and secondary text tokens. The fallbacks follow the text colour around
+ * the bar, so they work in light and dark with no tokens at all.
  *
- * In Tailwind v4, put the html rules in `@layer base` and the rest in
- * `@layer components`.
+ * In high contrast (forced colours) the browser paints every fill in the colour
+ * of the background, so its own bars stay there and these go.
+ *
+ * In Tailwind v4, put the first block (the html rules) in `@layer base` and the
+ * rest in `@layer components`.
  */
 
 /* Hide the native page scrollbar: no gutter, so nothing jumps sideways. */
-html {
-  scrollbar-width: none;
-}
-html::-webkit-scrollbar {
-  display: none;
+@media not (forced-colors: active) {
+  html {
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar {
+    display: none;
+  }
 }
 
+/* The page's bar. */
 .scrollbar {
   position: fixed;
   inset-block: 0;
@@ -38,6 +51,12 @@ html::-webkit-scrollbar {
 .scrollbar[data-still] {
   display: none;
 }
+/* A sheet at the window's edge has a thumb of its own there, so the page's goes while one is open. */
+html:has([aria-modal='true']) .scrollbar {
+  display: none;
+}
+
+/* The thumb, in either. */
 .scrollbar-thumb {
   position: absolute;
   top: 0;
@@ -68,15 +87,88 @@ html::-webkit-scrollbar {
   }
 }
 
+/* Anything else that scrolls. Only what stands right after a strip loses the
+   browser's bar, so a scroller that was given no strip keeps it. A <style> that
+   a library puts in between does not count. */
+@media not (forced-colors: active) {
+  :is(.scroll-strip, .scroll-strip + style) + * {
+    scrollbar-width: none;
+  }
+  :is(.scroll-strip, .scroll-strip + style) + *::-webkit-scrollbar {
+    display: none;
+  }
+}
+.scroll-strip {
+  --thumb-gap: 3px;
+  --thumb-w: 4px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 12px;
+  height: var(--strip-l, 0px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(var(--strip-x, 0px), var(--strip-y, 0px));
+  transition: opacity 400ms cubic-bezier(0, 0, 0.2, 1);
+}
+.scroll-strip[data-axis='x'] {
+  width: var(--strip-l, 0px);
+  height: 12px;
+}
+.scroll-strip[data-active] {
+  opacity: 1;
+  transition-duration: 150ms;
+}
+.scroll-strip[data-still] {
+  display: none;
+}
+.scroll-strip[data-slim] {
+  --thumb-gap: 1px;
+  --thumb-w: 2px;
+}
+.scroll-strip:is([data-near], [data-dragging]) {
+  --thumb-w: 6px;
+}
+.scroll-strip[data-slim]:is([data-near], [data-dragging]) {
+  --thumb-w: 3px;
+}
+.scroll-strip .scrollbar-thumb {
+  right: var(--thumb-gap);
+  width: var(--thumb-w);
+}
+.scroll-strip[data-axis='x'] .scrollbar-thumb {
+  inset: auto auto var(--thumb-gap) 0;
+  width: var(--thumb-h, 0px);
+  height: var(--thumb-w);
+  transform: translateX(var(--thumb-y, 0px));
+  transition:
+    height 150ms cubic-bezier(0, 0, 0.2, 1),
+    background-color 150ms;
+}
+.scroll-strip:is([data-near], [data-dragging]) .scrollbar-thumb {
+  background: var(--scrollbar-thumb-active, color-mix(in oklab, currentColor 60%, transparent));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .scrollbar,
-  .scrollbar-thumb {
+  .scrollbar-thumb,
+  .scroll-strip,
+  .scroll-strip[data-axis] .scrollbar-thumb {
     transition: none;
   }
 }
 
+@media (forced-colors: active) {
+  .scrollbar,
+  .scroll-strip {
+    display: none;
+  }
+}
+
 @media print {
-  .scrollbar {
+  .scrollbar,
+  .scroll-strip {
     display: none;
   }
 }

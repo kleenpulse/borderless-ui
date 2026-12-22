@@ -1,6 +1,6 @@
 # Setup
 
-How to wire the system into a project: the stylesheets, the fonts, the theme, the page scrollbar, icons, motion and the rule test. Next.js (App Router) and Vite are covered. Commands use Bun.
+How to wire the system into a project: the stylesheets, the fonts, the theme, the scrollbar, icons, motion and the rule test. Next.js (App Router) and Vite are covered. Commands use Bun.
 
 There is no `src/` directory. Files go at the project root:
 
@@ -12,7 +12,9 @@ styles/fonts.css                the @font-face rules below
 assets/fonts/*.woff2            the font files
 lib/motion.ts                   the motion constants
 lib/scrollbar.ts                from assets/scrollbar.ts, with scrollbar.test.ts beside it
+lib/scroll-thumb.ts             from assets/scroll-thumb.ts
 lib/sideways-scroll.ts          from assets/sideways-scroll.ts, when a row scrolls sideways
+components/ScrollThumb.tsx      from assets/ScrollThumb.tsx, with its import path changed
 borderless-rules.test.ts        from assets/, at the root or beside the components
 ```
 
@@ -204,17 +206,19 @@ document.documentElement.style.setProperty('--text-scale', '112.5%');
 
 Setting a custom property through the CSSOM is allowed under a strict style CSP. A `style=""` attribute is not. Check every screen at the largest size.
 
-## Page scrollbar
+## Scrollbars
 
-On by default. The native page scrollbar is hidden, so there is no gutter and nothing jumps sideways when a page gets long enough to scroll. A 4px pill thumb lies over the right edge in a 12px strip. It fades in while the page scrolls and out 0.9 seconds after. With a mouse it also wakes at the edge, widens to 6px, can be dragged, and a click on the strip jumps there. On touch it only shows where you are. It is hidden from assistive tech: keyboard, wheel and touch scrolling stay the browser's own.
+On by default, and one look for everything that scrolls. The native bars are hidden, so there is no gutter and nothing jumps sideways when a page or a panel gets long enough to scroll. A 4px pill thumb lies over the edge in a 12px strip. It fades in on scroll and out 0.9 seconds after. With a mouse it also wakes at the edge, widens to 6px, can be dragged, and a click on the strip jumps there. On touch it only shows where you are. It is hidden from assistive tech: keyboard, wheel and touch scrolling stay the browser's own.
 
-Three files, copied unchanged apart from imports and the test runner import:
+Five files, copied unchanged apart from imports and the test runner import:
 
 | File | Goes to | What it is |
 |---|---|---|
-| `assets/scrollbar.css` | `styles/scrollbar.css` | Hides the native bar on `html` and draws the strip and thumb |
-| `assets/scrollbar.ts` | `lib/scrollbar.ts` | `mountScrollbar()`, which adds the bar and returns a function that removes it |
-| `assets/scrollbar.test.ts` | `lib/scrollbar.test.ts` | Five tests of the thumb's geometry, for `bun test` |
+| `assets/scrollbar.css` | `styles/scrollbar.css` | Hides the native bars and draws the strips and their thumbs |
+| `assets/scrollbar.ts` | `lib/scrollbar.ts` | `mountScrollbar()`, which adds the page's bar and returns a function that removes it |
+| `assets/scroll-thumb.ts` | `lib/scroll-thumb.ts` | The thumb of anything else that scrolls |
+| `assets/ScrollThumb.tsx` | `components/ScrollThumb.tsx` | The same as a React component. It imports from `@/lib/scroll-thumb` there, and keeps its `'use client'` line only in Next.js |
+| `assets/scrollbar.test.ts` | `lib/scrollbar.test.ts` | Eight tests of the thumb's geometry, for `bun test` |
 
 Import the CSS into the components layer, so the Tailwind utilities still come after it:
 
@@ -222,9 +226,13 @@ Import the CSS into the components layer, so the Tailwind utilities still come a
 @import "./scrollbar.css" layer(components);
 ```
 
-The thumb's colours are set in `borderless.css`: `--scrollbar-thumb` is `ink-3` and `--scrollbar-thumb-active` is `ink-2`, the same inks as the inner scrollers. There is nothing to map.
+The whole file goes there, the rules for `html` too: they have to win over the base layer, where `borderless.css` keeps a thin bar for a scroller that has no strip.
 
-Mount it once, at the root.
+There is no colour to set. `borderless.css` gives each thumb the `ink-3` of the surface it lies on, and `ink-2` under a mouse, so it is right on the rail, a float, a tint and the inverse card.
+
+### The page
+
+Mount its bar once, at the root.
 
 **Vite or plain React** (`main.tsx`, before `createRoot`):
 
@@ -248,38 +256,93 @@ export function PageScrollbar() {
 
 The CSS hides the native bar from the first paint, so nothing shifts when the effect runs. A second mount does nothing, and StrictMode's double effect is safe: the cleanup removes the first bar.
 
-Notes:
+It tracks the window's scroll only. If the app scrolls inside a root wrapper (`h-screen overflow-y-auto`), the document never scrolls: leave `mountScrollbar()` out and give the wrapper a strip, like any panel.
 
-- **One bar per page.** It tracks the window's scroll only. Inner scroll areas keep the thin pill from `borderless.css`, and are never hidden. A row that scrolls sideways hides its pill the same way this bar does: see [Sideways scrollers](#sideways-scrollers).
-- **If the page scrolls inside a wrapper** (`h-screen overflow-y-auto` on a root element), the document never scrolls and the thumb never shows. Move the scroll to the document, or leave the page scrollbar out: drop both the mount and the `scrollbar.css` import, since that file is what hides the native bar.
-- **No inline styles.** Script writes only `--thumb-h` and `--thumb-y`, through `style.setProperty`, which a strict CSP allows.
-- **Z order.** The bar is `z-index: 60`, above the toast and popovers. A native `<dialog>` is in the browser's top layer, so it stays above the bar.
-- **Reduced motion and print** are handled in the CSS: no fades, and no bar on paper.
+### Everything else that scrolls
+
+A strip stands right before the scroller, in the same parent, and that parent is positioned:
+
+```tsx
+import { ScrollThumb } from "@/components/ScrollThumb";
+
+<div className="relative">
+  <ScrollThumb />
+  <div className="max-h-80 overflow-y-auto overscroll-y-contain">…</div>
+</div>
+```
+
+It belongs to whatever stands after it, also when that is loaded late or swapped, so put nothing between the two. It needs no ref, and the scroller can stay in a server component. If the project has one container that its panels scroll in, put the strip there, and every panel has it at once.
+
+| The scroller | What to do |
+|---|---|
+| is itself `sticky`, `fixed`, a `<dialog>` or a popover | Split it. The outer element keeps the place, the fill and the corners, and a child inside it scrolls and has the strip. The rail, the side panel and the select in [components.md](components.md) are built this way |
+| stands in a flex or grid parent | The `relative` wrapper takes its place there, so its `flex-1`, `min-w-0` or `min-h-0` moves to the wrapper. Without it the wrapper grows with its content, and nothing scrolls |
+| fills a surface with round corners | `rounded-[inherit]`. The track stops short of the corners |
+| sits in a padded card or dialog | Take it out to the edge and pad it again: `-mr-5` on the wrapper and `pr-5` on the scroller in a `p-5` dialog. The thumb then lies in the margin and not on the words |
+| has only 4 to 6px of padding, such as a select's list or a strip of chips | `<ScrollThumb slim />`, which keeps to that padding |
+| scrolls both ways | Two strips before it, `<ScrollThumb />` and `<ScrollThumb axis="x" />` |
+| is a `<textarea>` | A strip like any other. Its resize handle stays the browser's. One that grows with its text and never scrolls gets `overflow-hidden` instead |
+| holds something with a z-index above 5, such as a sticky header | `isolate` on the scroller, or that lies over the thumb |
+| comes from a library that only gives you a ref | `mountScrollThumb(el, { axis })` from `@/lib/scroll-thumb` in an effect that returns its cleanup |
+
+A scroller that is given no strip keeps a thin native pill from `borderless.css`, so nothing is ever left without a bar. That is for parts the project does not own. Hide a native bar in no other way: with `scrollbar-width: none` or a `no-scrollbar` utility a scroller has no bar at all.
+
+Notes on both:
+
+- **No inline styles.** Script writes only custom properties (`--thumb-…`, `--strip-…`) through `style.setProperty`, which a strict CSP allows, and data attributes.
+- **Z order.** The page's bar is `z-index: 60`, above the toast and popovers. A native `<dialog>` is in the browser's top layer, so it stays above the bar. While a dialog that is not native (`aria-modal="true"` on a `<div>`) is in the page, the bar is gone. A strip is `z-index: 5` inside its own parent.
+- **Reduced motion, high contrast and print** are handled in the CSS: no fades, the browser's own bars in forced colours, and no thumb on paper.
 
 These are the files the `mobile-scrollbar` skill ships, with the credit line added at the top. That skill's notes cover a JavaScript project and a plain HTML page.
 
-## Sideways scrollers
+### Rows that scroll sideways
 
-A row that scrolls sideways (a board's columns, a strip of chips, a long command) follows the page scrollbar, not the inner scrollers: its thumb is hidden at rest, fades in while the row scrolls and out 0.9 seconds after. Hovering the hidden thumb still shows it in `ink-2`, so a mouse can find it and drag it. While the pointer is over the row, the mouse wheel scrolls it sideways and stays with it at either end, so reaching the edge never scrolls the page.
+A row that scrolls sideways (a board's columns, a strip of chips, a long command) has the same thumb, along its bottom edge. It also keeps the mouse wheel: while the pointer is over the row, the wheel scrolls it sideways and stays with it at either end, so reaching the edge never scrolls the page.
 
-Copy `assets/sideways-scroll.ts` to `lib/sideways-scroll.ts`. The CSS is already in `borderless.css` (`.scroll-x`). Then, on each such row:
+Copy `assets/sideways-scroll.ts` to `lib/sideways-scroll.ts`. Then, on each such row:
 
 ```tsx
+import { ScrollThumb } from "@/components/ScrollThumb";
 import { useSidewaysScroll } from "@/lib/sideways-scroll";
 
 const rowRef = useSidewaysScroll<HTMLDivElement>();
 
-<div ref={rowRef} className="scroll-x flex gap-2 overflow-x-auto overscroll-x-contain">
+<div className="relative min-w-0">
+  <ScrollThumb axis="x" />
+  <div ref={rowRef} className="flex gap-4 overflow-x-auto overscroll-x-contain pb-3">…</div>
+</div>
 ```
 
 Notes:
 
-- **All three classes.** `scroll-x` hides the thumb, `overflow-x-auto` makes the row scroll, and `overscroll-x-contain` stops a touchpad or Shift + wheel at the edges as the hook stops the wheel.
-- **A row that becomes a column** at a breakpoint (`lg:flex-col lg:overflow-visible`) is fine: the hook acts only while the row really scrolls sideways.
+- **Room for the thumb.** The 12px below the row (`pb-3`) are the thumb's. A strip of chips takes `slim` and 4px all round instead: see [components.md](components.md#scrollbars).
+- **Both classes.** `overflow-x-auto` makes the row scroll, and `overscroll-x-contain` stops a touchpad or Shift + wheel at the edges as the hook stops the wheel.
+- **A row that becomes a column** at a breakpoint (`lg:flex-col lg:overflow-visible`) is fine: the hook and the thumb act only while the row really scrolls sideways.
 - **The cost:** while the pointer is over a wide row, the wheel scrolls the row, not the page. Keep tall areas (a whole board) in mind: the page still scrolls from anywhere else, and from the keyboard.
-- **No inline styles.** The hook only sets and removes `data-scrolling`.
-- **Reduced motion and forced colours** are handled in the CSS: no fade, and the browser's own bar in forced colours.
-- **A row that shows its overflow some other way** (a fade at the edge, a "More" chip) may still hide its bar entirely with `[scrollbar-width:none] [&::-webkit-scrollbar]:hidden`.
+
+### Check it
+
+Run this in the page, on every screen, with its menus, dialogs and panels open. It names each scroller that has no strip or loses room to a native bar, and must return an empty list. Headless Chromium hides native bars by itself, so launch it with `ignoreDefaultArgs: ['--hide-scrollbars']`, or lost room can't show.
+
+```js
+[...document.querySelectorAll('body *')].filter((el) => {
+  const css = getComputedStyle(el);
+  const px = (value) => parseFloat(value) || 0;
+  if (![css.overflowX, css.overflowY].some((value) => value === 'auto' || value === 'scroll')) return false;
+  if (el.getClientRects().length === 0) return false;
+  const lost = Math.max(
+    el.offsetWidth - el.clientWidth - px(css.borderLeftWidth) - px(css.borderRightWidth),
+    el.offsetHeight - el.clientHeight - px(css.borderTopWidth) - px(css.borderBottomWidth),
+  );
+  let before = el.previousElementSibling;
+  while (before?.localName === 'style') before = before.previousElementSibling;
+  return lost > 1 || !before?.classList.contains('scroll-strip');
+}).map((el) => el.outerHTML.slice(0, 120));
+```
+
+### A project on 1.1.0
+
+There, inner scrollers kept a thin native pill, and a row had the class `scroll-x`. Copy the new files over the old ones, give each scroller its `<ScrollThumb />`, split the rail, the side panel and the select as [components.md](components.md) now shows, and drop `scroll-x`, which no longer exists. The rule test names every file that still has a bare scroller.
 
 ## Icons
 
@@ -340,10 +403,11 @@ Copy `assets/borderless-rules.test.ts` into the project. Set the constants at it
 | `ROOT` | `BORDERLESS_ROOT` | the working directory | The project root |
 | `SCAN` | `BORDERLESS_SCAN` | `app,components` | The folders that hold `.tsx` and `.jsx` files |
 | `STYLESHEET` | `BORDERLESS_CSS` | `styles/borderless.css` | The stylesheet that holds the surface scopes |
+| `NO_STRIP` | `BORDERLESS_NO_STRIP` | none | Files with a scroller that needs no strip, each for a reason: a text box that grows with its text, or a part that draws a bar of its own |
 
 Run it with `bun test`. In a project that already uses Vitest or Jest, change only the import from `'bun:test'`.
 
-It checks six things:
+It checks seven things:
 
 1. It found components to read.
 2. No `border`, `ring`, `divide` or `outline` class. `outline-none`, `outline-hidden`, `outline-offset-*` and any `outline` under a focus variant are allowed.
@@ -351,6 +415,7 @@ It checks six things:
 4. No colour named by value: `bg-white`, `text-black/60`, `bg-[#111]`.
 5. No Tailwind shadow (`shadow`, `shadow-md`, `drop-shadow-lg`). `shadow-float` and `shadow-none` are allowed.
 6. Each surface scope sets `--ring` on its children, never on itself.
+7. No file has more scrollers (`overflow-auto`, `overflow-y-scroll` and the like, or a `<textarea>`) than `<ScrollThumb />` strips. If the user asked to keep the native scrollbars, delete this check.
 
 Comments are skipped, so a comment may talk about borders. Test and spec files are skipped. A finding names the file and the class.
 
